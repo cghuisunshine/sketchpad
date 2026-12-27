@@ -24,11 +24,9 @@ header{background:white;z-index:2;border-bottom:1px solid var(--border);padding:
 #status.warn:before{background:#ec9536}
 .spacer{flex:1}
 .divider{height:22px;width:1px;background:var(--border);margin:0 8px}
-#clear{padding:0 10px}
 #clear:enabled:hover{color:#bc314a;background:#ffedf0}
-#copy{color:white;background:var(--violet);height:40px;padding:0 15px;margin-left:8px;box-shadow:0 2px 4px #4225a820}
+#copy{color:white;background:var(--violet);box-shadow:0 2px 4px #4225a820}
 #copy:hover{background:#5034c6}
-#copy svg{width:18px}
 main{position:relative;overflow:hidden;flex:1;touch-action:none;background:#fbfcff}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none}
 #preview{cursor:crosshair}
@@ -37,6 +35,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webki
 #tools button{width:42px;height:42px}
 #tools svg{width:23px;height:23px}
 #tools .divider{height:1px;width:26px;margin:4px 0}
+@media(min-width:781px) and (min-height:541px) and (max-height:645px){
+ #tools{top:42%}
+ #tools button{height:36px}
+}
 .bottom{bottom:calc(var(--gap) + env(safe-area-inset-bottom))}
 #palette{left:50%;transform:translateX(-50%);padding:8px 11px;gap:0}
 #palette button{min-width:36px}
@@ -66,12 +68,12 @@ kbd{display:inline-block;background:#f5f5fa;border:1px solid var(--border);borde
 #fallback img{margin-top:12px;max-width:100%;max-height:56dvh;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 @media(max-width:780px),(max-height:540px){
  :root{--gap:10px}
- #status,#clear span{display:none}
+ #status{display:none}
  header{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px;gap:0}
- #clear{padding:0}
- #tools{flex-direction:row;top:var(--gap);left:50%;transform:translateX(-50%);gap:1px;padding:4px}
- #tools button{width:40px;height:40px}
+ #tools{flex-direction:row;top:var(--gap);left:50%;transform:translateX(-50%);gap:1px;padding:4px;max-width:calc(100% - 2 * var(--gap))}
+ #tools button{width:40px;min-width:0;height:40px}
  #tools .divider{width:1px;height:24px;margin:0 4px}
+ #tools .divider:last-of-type{margin:0 1px}
  #palette{padding:5px 7px}
  #zoom,#help{bottom:calc(var(--gap) + 60px + env(safe-area-inset-bottom));padding:2px}
  #help{height:44px;width:44px}
@@ -80,14 +82,13 @@ kbd{display:inline-block;background:#f5f5fa;border:1px solid var(--border);borde
 @media(max-width:560px){
  .brand{font-size:17px;gap:6px}
  .brand svg{width:29px;height:29px}
- #copy{font-size:13px;padding:0 10px;gap:5px;margin-left:3px}
- #copy .extra,header .divider{display:none}
+ header .divider{display:none}
  header button{min-width:34px}
  #palette button{min-width:clamp(29px,9.2vw,36px)}
  #palette .divider{margin:0 5px}
  #colors i{width:19px;height:19px}
 }
-@media(max-width:375px){.brand span{display:none}#tools button{min-width:34px;width:34px}}
+@media(max-width:375px){.brand span{display:none}#tools button{width:34px}}
 @media(max-height:540px) and (min-width:700px){#zoom,#help{bottom:calc(var(--gap) + env(safe-area-inset-bottom))}}
 @media(max-height:440px) and (max-width:699px){#zoom,#help{display:none}}
 </style>
@@ -100,9 +101,7 @@ kbd{display:inline-block;background:#f5f5fa;border:1px solid var(--border);borde
  <button id="undo" aria-label="Undo" data-key="⌘Z"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11q7 0 7 8"/></svg></button>
  <button id="redo" aria-label="Redo" data-key="⇧⌘Z"><svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6M21 11H10q-7 0-7 8"/></svg></button>
  <div class="divider"></div>
- <button id="clear" aria-label="Clear drawing"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg><span>Clear</span></button>
  <button id="save" aria-label="Download PNG" data-key="⌘S"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
- <button id="copy" aria-label="Copy image" data-key="⌘C"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2"/></svg><span>Copy<span class="extra"> image</span></span></button>
 </header>
 <main id="board">
  <canvas id="ink" aria-hidden="true"></canvas>
@@ -116,6 +115,9 @@ kbd{display:inline-block;background:#f5f5fa;border:1px solid var(--border);borde
   <button data-tool="eraser" aria-label="Eraser" data-key="E"><svg viewBox="0 0 24 24"><path d="m3 13 10-10q1-1 2 0l6 6q1 1 0 2l-9 9H8l-5-5q-1-1 0-2ZM8 8l8 8M11 20h10"/></svg></button>
   <div class="divider"></div>
   <button data-tool="pan" aria-label="Pan" data-key="Space"><svg viewBox="0 0 24 24"><path d="M7 13V6a1.75 1.75 0 0 1 3.5 0v5-7a1.75 1.75 0 0 1 3.5 0v7-5.5a1.75 1.75 0 0 1 3.5 0V12 9a1.75 1.75 0 0 1 3.5 0v5a8 8 0 0 1-8 8c-4 0-5-1-7-4l-3-5a1.8 1.8 0 0 1 3-2Z"/></svg></button>
+  <div class="divider"></div>
+  <button id="clear" aria-label="Clear drawing"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>
+  <button id="copy" aria-label="Copy image" data-key="⌘C"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2"/></svg></button>
  </div>
  <div class="panel bottom" id="palette">
   <div id="colors" class="group" role="group" aria-label="Ink color"></div>
@@ -137,8 +139,9 @@ kbd{display:inline-block;background:#f5f5fa;border:1px solid var(--border);borde
  <dl>
  <dt>Pen · Eraser</dt><dd><kbd>P</kbd> <kbd>E</kbd></dd>
  <dt>Line · Arrow</dt><dd><kbd>L</kbd> <kbd>A</kbd></dd>
+ <dt>Draw a straight line with Pen</dt><dd><kbd>Ctrl</kbd> + drag</dd>
  <dt>Circle · Rectangle</dt><dd><kbd>C</kbd> <kbd>R</kbd></dd>
- <dt>Erase with Pen</dt><dd><kbd>Shift</kbd> + drag</dd>
+ <dt>Erase whole strokes and shapes with Pen</dt><dd><kbd>Shift</kbd> + drag</dd>
  <dt>Snap angles · Draw a square</dt><dd><kbd>Shift</kbd> + drag</dd>
  <dt>Pan</dt><dd><kbd>Space</kbd> + drag</dd>
  <dt>Fit drawing · Toggle grid</dt><dd><kbd>F</kbd> <kbd>G</kbd></dd>
@@ -189,27 +192,29 @@ function schedule(){
 }
 window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
-function drawingTool(){
- return shift&&tool==='pen'?'eraser':tool;
+function drawingTool(ctrl=false){
+ if(tool!=='pen')return tool;
+ if(shift)return 'eraser';
+ return ctrl?'line':'pen';
 }
 function cursor(){
  const kind=active?.kind??drawingTool();
  let css='crosshair';
  if(space||kind==='pan')css=active?'grabbing':'grab';
  else if(kind==='eraser'){
-  const r=Math.min(60,erasers[size]*z/2),n=Math.ceil(r+2);
+  const r=eraserRadius()*z,n=Math.ceil(r+2);
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(2*n)+'" height="'+(2*n)+'"><circle cx="'+n+'" cy="'+n+'" r="'+r+'" fill="white" fill-opacity=".4" stroke="slategray"/></svg>';
   css='url("data:image/svg+xml,'+encodeURIComponent(svg)+'") '+n+' '+n+', crosshair';
  }
  preview.style.cursor=css;
 }
 function update(){
- for(const b of $('tools').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.tool===tool);
+ for(const b of $('tools').querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===tool);
  for(const b of $('colors').children)b.setAttribute('aria-pressed',b.dataset.color===color);
  for(const [i,b] of Array.from($('widths').children).entries())b.setAttribute('aria-pressed',size===i);
  $('grid').setAttribute('aria-pressed',grid);
  $('undo').disabled=!strokes.length;$('redo').disabled=!redoStack.length;
- $('clear').disabled=!strokes.length||strokes.at(-1).kind==='clear';
+ $('clear').disabled=!visible().some(s=>s.kind!=='eraser');
  cursor();
 }
 function select(name){
@@ -217,7 +222,7 @@ function select(name){
  tool=name;if(!['pan','eraser'].includes(tool))lastInk=tool;
  update();
 }
-for(const b of $('tools').querySelectorAll('button'))b.onclick=()=>select(b.dataset.tool);
+for(const b of $('tools').querySelectorAll('[data-tool]'))b.onclick=()=>select(b.dataset.tool);
 for(const [name,value] of Object.entries(colors)){
  const b=document.createElement('button');b.setAttribute('aria-label',name);b.dataset.color=value;
  b.style.setProperty('--color',value);b.append(document.createElement('i'));
@@ -231,7 +236,12 @@ for(const [name,value] of Object.entries(colors)){
 function visible(){
  let start=strokes.length;
  while(start>0&&strokes[start-1].kind!=='clear')start--;
- return start?strokes.slice(start):strokes;
+ const page=start?strokes.slice(start):strokes;
+ const removed=new Set();
+ for(const s of page)if(s.kind==='remove'){
+  for(const object of s.objects)removed.add(object);
+ }
+ return removed.size?page.filter(s=>s.kind!=='remove'&&!removed.has(s)):page;
 }
 function reset(c){
  c.resetTransform();c.clearRect(0,0,c.canvas.width,c.canvas.height);
@@ -254,13 +264,14 @@ function curve(c,pts,i){
  const prev=pts[i-1],end=mid(prev,pts[i]);
  c.quadraticCurveTo(...prev,...end);
 }
+// Old saved pages can contain pixel eraser strokes.
 function free(s){return s.kind==='pen'||s.kind==='eraser'}
-function draw(c,s){
- style(c,s);
+const paths=new WeakMap();
+function pathFor(s){
+ if(paths.has(s))return paths.get(s);
+ const c=new Path2D();
  const pts=s.pts,[x,y]=pts[0],[u,v]=pts.at(-1),dx=u-x,dy=v-y,r=Math.hypot(dx,dy);
- c.beginPath();
  if(free(s)){
-  if(pts.length===1)return dot(c,pts[0],s.width);
   c.moveTo(x,y);for(let i=1;i<pts.length;i++)curve(c,pts,i);
   c.lineTo(u,v);
  }else if(s.kind==='circle')c.arc(x,y,r,0,Math.PI*2);
@@ -272,11 +283,40 @@ function draw(c,s){
    for(const a of [angle-.48,angle+.48]){c.moveTo(u,v);c.lineTo(u-len*Math.cos(a),v-len*Math.sin(a))}
   }
  }
- c.stroke();
+ if(active?.stroke!==s)paths.set(s,c);
+ return c;
+}
+function draw(c,s){
+ style(c,s);
+ if(s.pts.length===1)return dot(c,s.pts[0],s.width);
+ c.stroke(pathFor(s));
+}
+const hit=document.createElement('canvas').getContext('2d');
+hit.lineCap=hit.lineJoin='round';
+function eraserRadius(){return Math.min(60/z,erasers[size]/2)}
+function eraseTo(point){
+ const [x,y]=active.last,[u,v]=point,r=eraserRadius();
+ // Sample the entire sweep so fast drags still hit thin strokes.
+ const steps=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/(r/2)));
+ active.last=point;
+ const count=active.removed.size;
+ for(const s of active.objects){
+  if(s.kind==='eraser'||active.removed.has(s))continue;
+  const radius=r+s.width/2;
+  hit.lineWidth=2*radius;
+  for(let i=1;i<=steps;i++){
+   const a=x+(u-x)*i/steps,b=y+(v-y)*i/steps;
+   const touched=s.pts.length===1
+    ?Math.hypot(a-s.pts[0][0],b-s.pts[0][1])<=radius
+    :hit.isPointInStroke(pathFor(s),a,b);
+   if(touched){active.removed.add(s);break}
+  }
+ }
+ if(active.removed.size!==count)render();
 }
 function render(){
  reset(ctx);reset(overlay);drawGrid();
- for(const s of visible())draw(ctx,s);
+ for(const s of visible())if(!active?.removed?.has(s))draw(ctx,s);
  if(active?.stroke)draw(free(active.stroke)?ctx:overlay,active.stroke);
  $('scale').textContent=Math.round(100*z)+'%';
  $('minus').disabled=z<=.1;$('plus').disabled=z>=5;cursor();
@@ -347,12 +387,18 @@ preview.onpointerdown=e=>{
  }
  if(active)return;
  shift=e.shiftKey;
- const kind=space||e.button===1?'pan':e.button===5?'eraser':drawingTool();
+ const kind=space||e.button===1?'pan':e.button===5?'eraser':drawingTool(e.ctrlKey);
  active={id:e.pointerId,type:e.pointerType,kind,p,cx,cy};
  cursor();
  if(kind==='pan')return;
  const point=world(p);
- const s=active.stroke={kind,width:(kind==='eraser'?erasers:sizes)[size],color,pts:[point]};
+ if(kind==='eraser'){
+  active.objects=visible();
+  active.removed=new Set();
+  active.last=point;
+  eraseTo(point);return;
+ }
+ const s=active.stroke={kind,width:sizes[size],color,pts:[point]};
  if(free(s)){style(ctx,s);dot(ctx,point,s.width)}
  else s.pts.push(point);
 };
@@ -372,6 +418,11 @@ function move(e){
  if(touches.has(e.pointerId))touches.set(e.pointerId,p);
  if(active.kind==='pan'){
   cx=active.cx-(p[0]-active.p[0])/z;cy=active.cy-(p[1]-active.p[1])/z;render();return;
+ }
+ if(active.kind==='eraser'){
+  const events=e.getCoalescedEvents?.();
+  for(const evt of events||[])eraseTo(world(screenPoint(evt)));
+  eraseTo(world(p));return;
  }
  const s=active.stroke,pts=s.pts;
  if(free(s)){
@@ -407,7 +458,12 @@ function finish(e){
  if(active?.id!==e.pointerId)return;
  if(e.type==='pointerup')move(e);
  touches.delete(e.pointerId);
- const s=active.stroke;active=null;
+ const {stroke:s,removed}=active;active=null;
+ if(removed){
+  if(e.type==='pointerup'&&removed.size)commit({kind:'remove',objects:removed});
+  else render();
+  return;
+ }
  if(!s){cursor();schedule();return}
  if(free(s)){
   const a=s.pts,b=a.length;
@@ -495,7 +551,7 @@ document.addEventListener('keydown',e=>{
  if(k===' '){e.preventDefault();space=true;cursor();return}
  if(k==='escape'&&active){active=null;render();return}
  if(e.repeat)return;
- const b=Array.from($('tools').querySelectorAll('button')).find(b=>b.dataset.key.toLowerCase()===k);
+ const b=Array.from($('tools').querySelectorAll('[data-tool]')).find(b=>b.dataset.key.toLowerCase()===k);
  if(b)b.click();
  else if(k==='g')$('grid').click();
  else if(k==='f')fit();
