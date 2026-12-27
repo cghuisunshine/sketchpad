@@ -464,7 +464,14 @@ async function exportImage(copy){
   if(!image){toast('Draw something first');return}
   if(copy){
    try{
-    await navigator.clipboard.write([new ClipboardItem({'image/png':image})]);
+    // Explicitly clear stale text in apps that read both clipboard formats.
+    const formats={'image/png':image,'text/plain':new Blob([],{type:'text/plain'})};
+    try{
+     await navigator.clipboard.write([new ClipboardItem(formats)]);
+    }catch{
+     // Some browsers only accept the PNG.
+     await navigator.clipboard.write([new ClipboardItem({'image/png':image})]);
+    }
     toast('Image copied · Paste into chat');return;
    }catch{
     const url=URL.createObjectURL(await image),dialog=$('fallback');
