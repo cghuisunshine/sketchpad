@@ -138,6 +138,7 @@ kbd{display:inline-block;background:#f5f5fa;border:1px solid var(--border);borde
  <dt>Pen · Eraser</dt><dd><kbd>P</kbd> <kbd>E</kbd></dd>
  <dt>Line · Arrow</dt><dd><kbd>L</kbd> <kbd>A</kbd></dd>
  <dt>Circle · Rectangle</dt><dd><kbd>C</kbd> <kbd>R</kbd></dd>
+ <dt>Erase with Pen</dt><dd><kbd>Shift</kbd> + drag</dd>
  <dt>Snap angles · Draw a square</dt><dd><kbd>Shift</kbd> + drag</dd>
  <dt>Pan</dt><dd><kbd>Space</kbd> + drag</dd>
  <dt>Fit drawing · Toggle grid</dt><dd><kbd>F</kbd> <kbd>G</kbd></dd>
@@ -159,7 +160,7 @@ const paper=$('board'),ink=$('ink'),preview=$('preview'),ctx=ink.getContext('2d'
 const colors={Black:'#202332',Red:'#e23e4e',Blue:'#2968e8',Green:'#09987a',Purple:'#8350dc'};
 const sizes=[1.6,3.2,6],erasers=[12,26,52],gridSize=32;
 let strokes=[],redoStack=[],tool='pen',lastInk='pen',color=colors.Black,size=1,grid=true;
-let W,H,dpr,cx=0,cy=0,z=1,space=false,active=null,gesture=null;
+let W,H,dpr,cx=0,cy=0,z=1,space=false,shift=false,active=null,gesture=null;
 const touches=new Map(),key='sketchpad-v1:'+location.pathname;
 let saveTimer,toastTimer;
 function toast(message){
@@ -188,10 +189,14 @@ function schedule(){
 }
 window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+function drawingTool(){
+ return shift&&tool==='pen'?'eraser':tool;
+}
 function cursor(){
+ const kind=active?.kind??drawingTool();
  let css='crosshair';
- if(space||tool==='pan'||active?.kind==='pan')css=active?'grabbing':'grab';
- else if(tool==='eraser'){
+ if(space||kind==='pan')css=active?'grabbing':'grab';
+ else if(kind==='eraser'){
   const r=Math.min(60,erasers[size]*z/2),n=Math.ceil(r+2);
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(2*n)+'" height="'+(2*n)+'"><circle cx="'+n+'" cy="'+n+'" r="'+r+'" fill="white" fill-opacity=".4" stroke="slategray"/></svg>';
   css='url("data:image/svg+xml,'+encodeURIComponent(svg)+'") '+n+' '+n+', crosshair';
@@ -341,9 +346,11 @@ preview.onpointerdown=e=>{
   }
  }
  if(active)return;
- const kind=space||e.button===1?'pan':e.button===5?'eraser':tool;
+ shift=e.shiftKey;
+ const kind=space||e.button===1?'pan':e.button===5?'eraser':drawingTool();
  active={id:e.pointerId,type:e.pointerType,kind,p,cx,cy};
- if(kind==='pan'){cursor();return}
+ cursor();
+ if(kind==='pan')return;
  const point=world(p);
  const s=active.stroke={kind,width:(kind==='eraser'?erasers:sizes)[size],color,pts:[point]};
  if(free(s)){style(ctx,s);dot(ctx,point,s.width)}
@@ -473,6 +480,7 @@ $('copy').onclick=()=>exportImage(true);$('save').onclick=()=>exportImage(false)
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.altKey||e.isComposing)return;
  const k=e.key.toLowerCase();
+ if(k==='shift'){shift=true;cursor();return}
  if(e.metaKey||e.ctrlKey){
   const id={z:e.shiftKey?'redo':'undo',y:'redo',c:'copy',s:'save'}[k];
   if(id){e.preventDefault();$(id).click()}return;
@@ -488,9 +496,13 @@ document.addEventListener('keydown',e=>{
  else if(k==='+'||k==='=')$('plus').click();
  else if(k==='-')$('minus').click();
 });
-function releaseSpace(){space=false;cursor()}
-window.addEventListener('keyup',e=>{if(e.key===' ')releaseSpace()});
-window.addEventListener('blur',releaseSpace);
+window.addEventListener('keyup',e=>{
+ if(e.key===' ')space=false;
+ else if(e.key==='Shift')shift=false;
+ else return;
+ cursor();
+});
+window.addEventListener('blur',()=>{space=false;shift=false;cursor()});
 const tip=$('tip');
 function hideTip(){tip.hidden=true}
 for(const b of document.querySelectorAll('button[aria-label]')){
