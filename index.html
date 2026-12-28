@@ -35,6 +35,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webki
 #tools button{width:42px;height:42px}
 #tools svg{width:23px;height:23px}
 #tools .divider{height:1px;width:26px;margin:4px 0}
+#tools.collapsed>:not([aria-pressed=true]){display:none}
+#tools.collapsed button{position:relative}
+#tools.collapsed button::after{
+ content:"";position:absolute;right:5px;bottom:5px;width:5px;height:5px;
+ border-right:1.5px solid;border-bottom:1.5px solid;
+}
 @media(min-width:781px) and (min-height:541px) and (max-height:645px){
  #tools{top:42%}
  #tools button{height:36px}
@@ -148,7 +154,7 @@ kbd{display:inline-block;background:#f5f5fa;border:1px solid var(--border);borde
  <dt>Undo · Redo</dt><dd><kbd>⌘ Z</kbd> <kbd>⇧ ⌘ Z</kbd></dd>
  <dt>Copy image · Save PNG</dt><dd><kbd>⌘ C</kbd> <kbd>⌘ S</kbd></dd>
  </dl>
- <p>Draw circles from the center. Pinch to zoom or drag with two fingers to move the page. On Windows or Linux, use Ctrl in place of ⌘.</p>
+ <p>Tap the active tool on the left to open or close the toolbar. Draw circles from the center. Pinch to zoom or drag with two fingers to move the page. On Windows or Linux, use Ctrl in place of ⌘.</p>
  <p>Copy includes all your ink and the grid if visible. Paste into chat with ⌘V. Download a PNG to keep a permanent copy.</p>
 </dialog>
 <dialog id="fallback">
@@ -159,6 +165,8 @@ kbd{display:inline-block;background:#f5f5fa;border:1px solid var(--border);borde
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+const toolbar=$('tools'),toolButtons=toolbar.querySelectorAll('[data-tool]');
+const sideToolbar=matchMedia('(min-width:781px) and (min-height:541px)');
 const paper=$('board'),ink=$('ink'),preview=$('preview'),ctx=ink.getContext('2d'),overlay=preview.getContext('2d');
 const colors={Black:'#202332',Red:'#e23e4e',Blue:'#2968e8',Green:'#09987a',Purple:'#8350dc'};
 const sizes=[1.6,3.2,6],erasers=[12,26,52],gridSize=32;
@@ -208,8 +216,17 @@ function cursor(){
  }
  preview.style.cursor=css;
 }
+function setToolbarOpen(open){
+ toolbar.classList.toggle('collapsed',sideToolbar.matches&&!open);
+ for(const b of toolButtons){
+  const selected=b.dataset.tool===tool;
+  b.setAttribute('aria-pressed',selected);
+  if(selected&&sideToolbar.matches)b.setAttribute('aria-expanded',open);
+  else b.removeAttribute('aria-expanded');
+ }
+}
+sideToolbar.onchange=()=>setToolbarOpen(false);
 function update(){
- for(const b of $('tools').querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===tool);
  for(const b of $('colors').children)b.setAttribute('aria-pressed',b.dataset.color===color);
  for(const [i,b] of Array.from($('widths').children).entries())b.setAttribute('aria-pressed',size===i);
  $('grid').setAttribute('aria-pressed',grid);
@@ -220,9 +237,16 @@ function update(){
 function select(name){
  if(active)return;
  tool=name;if(!['pan','eraser'].includes(tool))lastInk=tool;
+ setToolbarOpen(false);
  update();
 }
-for(const b of $('tools').querySelectorAll('[data-tool]'))b.onclick=()=>select(b.dataset.tool);
+for(const b of toolButtons)b.onclick=()=>{
+ if(sideToolbar.matches&&b.dataset.tool===tool)setToolbarOpen(toolbar.classList.contains('collapsed'));
+ else select(b.dataset.tool);
+};
+document.addEventListener('pointerdown',e=>{
+ if(!toolbar.contains(e.target))setToolbarOpen(false);
+});
 for(const [name,value] of Object.entries(colors)){
  const b=document.createElement('button');b.setAttribute('aria-label',name);b.dataset.color=value;
  b.style.setProperty('--color',value);b.append(document.createElement('i'));
@@ -550,9 +574,13 @@ document.addEventListener('keydown',e=>{
  }
  if(k===' '){e.preventDefault();space=true;cursor();return}
  if(k==='escape'&&active){active=null;render();return}
+ if(k==='escape'&&sideToolbar.matches&&!toolbar.classList.contains('collapsed')){
+  if(toolbar.contains(document.activeElement))toolbar.querySelector('[aria-pressed=true]').focus();
+  setToolbarOpen(false);return;
+ }
  if(e.repeat)return;
- const b=Array.from($('tools').querySelectorAll('[data-tool]')).find(b=>b.dataset.key.toLowerCase()===k);
- if(b)b.click();
+ const b=Array.from(toolButtons).find(b=>b.dataset.key.toLowerCase()===k);
+ if(b)select(b.dataset.tool);
  else if(k==='g')$('grid').click();
  else if(k==='f')fit();
  else if(k==='?')$('help').click();
@@ -572,7 +600,9 @@ for(const b of document.querySelectorAll('button[aria-label]')){
  b.onpointerenter=e=>{
   if(e.pointerType!=='mouse'||e.buttons||b.disabled||b.closest('dialog'))return;
   const key=b.dataset.key,box=b.getBoundingClientRect();
-  tip.textContent=b.getAttribute('aria-label')+(key?'   ·   '+key:'');tip.hidden=false;
+  const expanded=b.getAttribute('aria-expanded');
+  const action=expanded===null?'':expanded==='true'?' · Collapse tools':' · Show tools';
+  tip.textContent=b.getAttribute('aria-label')+(key?'   ·   '+key:'')+action;tip.hidden=false;
   const side=b.closest('#tools')&&getComputedStyle($('tools')).flexDirection==='column';
   const x=side?box.right+16:box.left+(box.width-tip.offsetWidth)/2;
   const y=side?box.top+(box.height-tip.offsetHeight)/2:box.top<innerHeight/2?box.bottom+10:box.top-tip.offsetHeight-12;
@@ -580,6 +610,7 @@ for(const b of document.querySelectorAll('button[aria-label]')){
  };
  b.onpointerleave=b.onpointerdown=hideTip;
 }
+setToolbarOpen(false);
 update();
 </script>
 </body>
